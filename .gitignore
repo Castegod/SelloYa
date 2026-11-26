@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Base de datos local (se crea sola al iniciar el backend)
+backend/selloya.db
+
+# Imágenes subidas desde la app
+backend/uploads/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
