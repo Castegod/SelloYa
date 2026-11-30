@@ -150,7 +150,8 @@ def mis_reportes_sellos(usuario: Usuario = Depends(solo_cliente), bd: Session = 
     reportes = (bd.query(Incidencia)
                 .filter(Incidencia.usuario_id == usuario.id, Incidencia.canal == CANAL_REPORTE_SELLOS)
                 .order_by(Incidencia.creada.desc()).limit(20).all())
-    return [{"id": r.id, "negocio_id": r.negocio_id, "negocio": r.negocio.nombre, "estado": r.estado,
+    return [{"id": r.id, "negocio_id": r.negocio_id,
+             "negocio": r.negocio.nombre if r.negocio else "Negocio eliminado", "estado": r.estado,
              "creada": iso(r.creada),
              "comentario": r.mensajes[0].texto if r.mensajes else ""} for r in reportes]
 
