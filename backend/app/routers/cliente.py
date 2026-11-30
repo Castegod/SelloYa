@@ -7,13 +7,15 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import obtener_bd
-from ..models import Incidencia, Negocio, Notificacion, Promocion, Recompensa, Sello, Tarjeta, Usuario
-from ..schemas import CambioClave, PerfilCliente, PreferenciasNotif, RegistrarSello
+from ..models import Incidencia, MensajeIncidencia, Negocio, Notificacion, Promocion, Recompensa, Sello, Tarjeta, Usuario
+from ..schemas import CambioClave, PerfilCliente, PreferenciasNotif, RegistrarSello, ReporteSellos
 from ..seguridad import cifrar_clave, solo_cliente, verificar_clave
 from ..utilidades import (actualizar_vencidas, ahora, estado_promocion, hoy, iso, notificar, nuevo_codigo_canje,
                           promocion_dict, recompensa_dict, resumen_usuario, tarjeta_dict)
 
 router = APIRouter(prefix="/api/cliente", tags=["Portal del cliente"])
+
+CANAL_REPORTE_SELLOS = "Reporte de sellos"
 
 
 def _mi_tarjeta(bd: Session, usuario: Usuario, tarjeta_id: int) -> Tarjeta:
@@ -109,6 +111,48 @@ def registrar_sello(datos: RegistrarSello, usuario: Usuario = Depends(solo_clien
     bd.refresh(tarjeta)
     return {"tarjeta": tarjeta_dict(tarjeta), "nueva_tarjeta": nueva, "sellos_sumados": sumados,
             "recompensa_desbloqueada": recompensa_dict(desbloqueada) if desbloqueada else None}
+
+
+# ---------- Reportes de sellos ----------
+@router.post("/reportes-sellos", status_code=201, summary="Reportar que un negocio dejó de entregar sellos")
+def reportar_sellos(datos: ReporteSellos, usuario: Usuario = Depends(solo_cliente), bd: Session = Depends(obtener_bd)):
+    negocio = bd.get(Negocio, datos.negocio_id)
+    tarjeta = bd.query(Tarjeta).filter_by(cliente_id=usuario.id, negocio_id=datos.negocio_id).first()
+    if not negocio or not tarjeta:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No encontramos una tarjeta tuya en ese negocio.")
+
+    abierto = (bd.query(Incidencia)
+               .filter(Incidencia.usuario_id == usuario.id, Incidencia.negocio_id == negocio.id,
+                       Incidencia.canal == CANAL_REPORTE_SELLOS, Incidencia.estado == "abierta")
+               .first())
+    if abierto:
+        raise HTTPException(status.HTTP_409_CONFLICT,
+                            f"Ya reportaste a {negocio.nombre}. Estamos revisando tu reporte.")
+
+    texto = datos.comentario.strip()
+    if datos.ultimo_sello:
+        texto += f"\nÚltimo sello recibido: {datos.ultimo_sello.strftime('%d/%m/%Y')}."
+    incidencia = Incidencia(
+        usuario_id=usuario.id, negocio_id=negocio.id, reporto=usuario.nombre, correo=usuario.correo,
+        asunto=f"{negocio.nombre} dejó de entregar sellos virtuales", prioridad="alta", estado="abierta",
+        canal=CANAL_REPORTE_SELLOS,
+    )
+    bd.add(incidencia)
+    bd.flush()
+    bd.add(MensajeIncidencia(incidencia_id=incidencia.id, autor=usuario.nombre, texto=texto))
+    bd.commit()
+    return {"id": incidencia.id, "estado": incidencia.estado, "creada": iso(incidencia.creada),
+            "mensaje": "Gracias por avisar. Tu reporte quedó en revisión."}
+
+
+@router.get("/reportes-sellos", summary="Mis reportes de negocios que dejaron de entregar sellos")
+def mis_reportes_sellos(usuario: Usuario = Depends(solo_cliente), bd: Session = Depends(obtener_bd)):
+    reportes = (bd.query(Incidencia)
+                .filter(Incidencia.usuario_id == usuario.id, Incidencia.canal == CANAL_REPORTE_SELLOS)
+                .order_by(Incidencia.creada.desc()).limit(20).all())
+    return [{"id": r.id, "negocio_id": r.negocio_id, "negocio": r.negocio.nombre, "estado": r.estado,
+             "creada": iso(r.creada),
+             "comentario": r.mensajes[0].texto if r.mensajes else ""} for r in reportes]
 
 
 # ---------- Recompensas y canjes ----------

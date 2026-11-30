@@ -83,6 +83,12 @@ Códigos de negocio para registrar sellos: `CAFE-4821`, `PANT-1180`, `PELU-0602`
 
 Además, un negocio no puede entrar hasta que un administrador lo apruebe, y uno suspendido pierde el acceso.
 
+## Reportes de sellos
+
+Desde **Mis tarjetas › Reportar sellos** (o desde el botón «Reportar sellos» en el detalle de una tarjeta) el cliente puede avisar de que un negocio dejó de entregar sellos virtuales. El formulario permite elegir el negocio, la fecha del último sello y escribir un comentario.
+
+El API guarda el aviso como una incidencia con canal «Reporte de sellos» y prioridad alta, que aparece en **Panel de administración › Soporte** para su revisión. Solo se permite un reporte abierto por cliente y negocio; al resolverlo desde el panel, el cliente ve el cambio en **Mis reportes**.
+
 ## CRUD por módulo
 
 | Módulo | Crear | Leer | Actualizar | Eliminar |
@@ -107,7 +113,8 @@ La lista completa está en **/docs**. Resumen:
 | GET | `/api/cliente/tarjetas` · `/api/cliente/tarjetas/{id}` | Tarjetas de sellos |
 | POST | `/api/cliente/sellos` | Registrar un sello con el código del negocio |
 | GET / POST / DELETE | `/api/cliente/recompensas` · `/recompensas/{id}/canje` · `/canjes/{id}` | Recompensas y canjes |
-| GET / PUT | `/api/cliente/promociones` · `/notificaciones` · `/historial` · `/perfil` | Resto del portal del cliente |
+| GET / POST | `/api/cliente/promociones` · `/notificaciones` · `/historial` · `/perfil` | Resto del portal del cliente |
+| GET / POST | `/api/cliente/reportes-sellos` | Reportar que un negocio dejó de entregar sellos virtuales y consultar mis reportes |
 | GET | `/api/negocio/resumen` · `/api/negocio/estadisticas` | Indicadores del negocio |
 | GET / PUT | `/api/negocio/reglas` · `/api/negocio/perfil` | Reglas y perfil |
 | GET / POST / PUT / DELETE | `/api/negocio/promociones` | CRUD de promociones |

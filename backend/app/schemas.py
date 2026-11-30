@@ -152,3 +152,10 @@ class MensajeEntrada(_Base):
 class IncidenciaCambio(_Base):
     prioridad: str | None = Field(default=None, pattern="^(alta|media|baja)$")
     estado: str | None = Field(default=None, pattern="^(abierta|resuelta)$")
+
+
+class ReporteSellos(_Base):
+    """Reporte de un cliente: un negocio dejó de entregar sellos virtuales."""
+    negocio_id: int
+    ultimo_sello: date | None = None
+    comentario: str = Field(min_length=5, max_length=1000)
