@@ -125,6 +125,7 @@
                     ? `<a class="btn btn-primario" href="${pendiente.estado === "solicitada" ? `canje.html?id=${pendiente.id}` : "recompensas.html"}">${ico("regalo")}<span>${pendiente.estado === "solicitada" ? "Ver código de canje" : "Canjear recompensa"}</span></a>`
                     : `<a class="btn btn-primario" href="registrar-sello.html">${ico("check")}<span>Registrar sello</span></a>`}
                   <a class="btn btn-secundario" href="https://maps.google.com/?q=${encodeURIComponent(n.direccion)}">${ico("ubicacion")}<span>Cómo llegar</span></a>
+                  <a class="btn btn-secundario" href="reportar-sello.html?negocio=${n.id}">${ico("alerta")}<span>Reportar sellos</span></a>
                 </div>
               </div>
             </section>
@@ -215,6 +216,49 @@
       evento.preventDefault();
       if (campo.value.trim()) enviar();
       else campo.focus();
+    });
+  };
+
+  /* ---------- Reportar que un negocio dejó de entregar sellos ---------- */
+  vistas["cliente-reportar-sello"] = async () => {
+    const [tarjetas, reportes] = await Promise.all([
+      get("/api/cliente/tarjetas"),
+      get("/api/cliente/reportes-sellos"),
+    ]);
+    const seleccion = document.getElementById("negocio_id");
+    const formulario = document.getElementById("form-reporte");
+    const negocioUrl = parametro("negocio");
+    seleccion.innerHTML =
+      '<option value="">Selecciona un negocio</option>' +
+      tarjetas.map((t) => `<option value="${t.negocio.id}">${esc(t.negocio.nombre)}</option>`).join("");
+    if (negocioUrl && tarjetas.some((t) => String(t.negocio.id) === negocioUrl)) seleccion.value = negocioUrl;
+    if (!tarjetas.length) {
+      document.getElementById("reporte-aviso").innerHTML = S.vacioHTML(
+        "Aún no tienes tarjetas. Registra un sello para poder reportar un negocio."
+      );
+    }
+
+    function pintarReportes(lista) {
+      document.getElementById("lista-reportes").innerHTML = lista.length
+        ? lista
+            .map(
+              (r) => `<li><div class="item"><span class="icono-caja ambar">${ico("alerta")}</span><span class="item-texto"><span class="item-titulo">${esc(r.negocio)} · ${r.estado === "abierta" ? "En revisión" : "Resuelto"}</span><span class="item-sub">${S.fechaLarga(r.creada)} · ${esc(r.comentario)}</span></span><span class="insignia ${r.estado === "abierta" ? "pendiente" : "ok"}">${r.estado === "abierta" ? "Abierto" : "Resuelto"}</span></div></li>`
+            )
+            .join("")
+        : '<li class="item texto-suave">Todavía no has reportado problemas con los sellos.</li>';
+    }
+    pintarReportes(reportes);
+
+    S.alEnviar(formulario, async (datos) => {
+      const respuesta = await post("/api/cliente/reportes-sellos", {
+        negocio_id: Number(datos.negocio_id),
+        ultimo_sello: datos.ultimo_sello || null,
+        comentario: datos.comentario,
+      });
+      S.toast(respuesta.mensaje);
+      formulario.reset();
+      if (negocioUrl && tarjetas.some((t) => String(t.negocio.id) === negocioUrl)) seleccion.value = negocioUrl;
+      pintarReportes(await get("/api/cliente/reportes-sellos"));
     });
   };
 
