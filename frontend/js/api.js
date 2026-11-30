@@ -9,11 +9,12 @@
    ===================================================== */
 const SelloYa = (() => {
   /* ---------- 1. Dirección del API y sesión ---------- */
-  // Si el sitio lo sirve FastAPI (puerto 8000) se usa la misma dirección.
-  // Si se abre con Live Server u otro servidor, las llamadas van a http://127.0.0.1:8000
+  // Si el sitio lo sirve FastAPI (local o Render) se usa la misma dirección.
+  // Solo si se abre con file:// o Live Server se apunta al backend local.
+  const ES_LOCAL = ["127.0.0.1", "localhost"].includes(location.hostname);
   const API =
     window.SELLOYA_API ??
-    (location.protocol.startsWith("http") && location.port === "8000" ? "" : "http://127.0.0.1:8000");
+    (location.protocol === "file:" || (ES_LOCAL && location.port !== "8000") ? "http://127.0.0.1:8000" : "");
 
   const CARPETAS_APP = ["acceso", "cliente", "negocio", "admin"];
   const carpeta = location.pathname.split("/").slice(-2, -1)[0] || "";
