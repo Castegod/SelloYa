@@ -61,12 +61,14 @@
         (disponibles.length ? ` y ${disponibles.length} ${disponibles.length === 1 ? "recompensa lista" : "recompensas listas"} para canjear.` : ".")
       : "Aún no tienes tarjetas. Registra tu primer sello en un negocio de SelloYa.";
 
-    const primera = recompensas.disponibles[0];
+    // El aviso debe salir solo de recompensas que todavía se pueden canjear.
+    // `recompensas.disponibles` también incluye las que ya están "solicitadas".
+    const primera = disponibles[0];
     if (primera) {
       document.getElementById("aviso-recompensa").innerHTML = `
         <div class="aviso aviso-ok">${ico("regalo")}
           <div class="aviso-texto"><strong>Tu ${esc(primera.descripcion.toLowerCase())} está listo</strong><p>${esc(primera.negocio.nombre)} · Muéstralo en caja antes del ${S.fechaLarga(primera.vence)}.</p></div>
-          <a class="btn btn-blanco btn-mini" href="${primera.estado === "solicitada" ? `canje.html?id=${primera.id}` : "recompensas.html"}"><span>${primera.estado === "solicitada" ? "Ver código" : "Canjear"}</span></a>
+          <a class="btn btn-blanco btn-mini" href="recompensas.html"><span>Canjear</span></a>
         </div>`;
     }
 
